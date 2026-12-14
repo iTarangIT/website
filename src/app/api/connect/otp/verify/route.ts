@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getClientIp, signVerifiedCookie } from "@/lib/calc-gate";
+import {
+  CONNECT_OTP_COOKIE,
+  CONNECT_VERIFIED_COOKIE,
+  clearConnectCookie,
+  setConnectCookie,
+} from "@/lib/connect/cookies";
+import { checkOtpToken } from "@/lib/connect/otp-token";
 import { createRateLimiter } from "@/lib/connect/submission";
-import { setConnectVerified } from "@/lib/connect/verified-cookie";
 import { isValidIndianMobile } from "@/lib/otp";
-import { verifyMsg91Otp } from "@/lib/otp/msg91";
 
 export const runtime = "nodejs";
 
@@ -27,14 +32,15 @@ export async function POST(req: NextRequest) {
     return fail(429, "Too many attempts. Please wait 10 minutes and try again.");
   }
 
-  const verdict = await verifyMsg91Otp(phone, otp);
+  const verdict = checkOtpToken(req.cookies.get(CONNECT_OTP_COOKIE)?.value, phone, otp);
   if (verdict === "mismatch") return fail(400, "Incorrect OTP. Please check and try again.");
   if (verdict === "expired") return fail(400, "This OTP is no longer valid. Please request a new one.");
 
-  const signed = verdict === "matched" ? signVerifiedCookie(phone) : null;
+  const signed = signVerifiedCookie(phone);
   if (!signed) return fail(502, "We couldn't verify the OTP. Please try again.");
 
   const res = NextResponse.json({ success: true });
-  setConnectVerified(res, signed);
+  clearConnectCookie(res, CONNECT_OTP_COOKIE);
+  setConnectCookie(res, CONNECT_VERIFIED_COOKIE, signed);
   return res;
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getClientIp, verifyVerifiedCookie } from "@/lib/calc-gate";
+import { CONNECT_VERIFIED_COOKIE, clearConnectCookie } from "@/lib/connect/cookies";
 import { createRateLimiter, parseConnect } from "@/lib/connect/submission";
-import { CONNECT_VERIFIED_COOKIE, clearConnectVerified } from "@/lib/connect/verified-cookie";
 import { db } from "@/lib/db";
 import { connectLeads } from "@/lib/db/schema";
 
@@ -53,6 +53,6 @@ export async function POST(req: NextRequest) {
 
   // One verification, one entry. Kept on a failed save so a retry needs no new OTP.
   const res = NextResponse.json({ success: true });
-  clearConnectVerified(res);
+  clearConnectCookie(res, CONNECT_VERIFIED_COOKIE);
   return res;
 }
