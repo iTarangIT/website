@@ -14,6 +14,7 @@ const siteLinks = [
 
 const moreLinks = [
   { label: "Blog", href: "/blog" },
+  { label: "Loan", href: "/connect" },
   { label: "For Investors", href: "/for-investors" },
 ];
 
