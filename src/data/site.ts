@@ -5,6 +5,10 @@ export const siteConfig = {
     "We finance, track, maintain, and recycle EV batteries across India. Drivers get affordable EMIs. Lenders get visibility. Nothing falls through the cracks.",
   url: "https://www.itarang.com",
   storeUrl: "https://shop.itarang.com/",
+  // Where /connect sends people after their details are saved. While this is
+  // empty they see a thank-you message instead.
+  connectRedirectUrl:
+    "https://consumer-credit.bharatpe.in/creditHome.html?utm_campaign=BPCreditLine&utm_partner=itarang_CL&utm_content=B0-1234&utm_medium=WA_Notification&journey_type=2" as string,
   email: "care@itarang.com",
   supportEmail: "care@itarang.com",
   phone: "+91-8076841497",

@@ -36,6 +36,12 @@ function hmac(payload: string, secret: string): string {
   return createHmac("sha256", secret).update(payload).digest("hex");
 }
 
+/** Sign any payload with the same secret. Null when the secret is not configured. */
+export function gateHmac(payload: string): string | null {
+  const secret = gateSecret();
+  return secret && hmac(payload, secret);
+}
+
 /** Mint the signed cookie value for a verified phone (+91XXXXXXXXXX). */
 export function signVerifiedCookie(e164Phone: string): string | null {
   const secret = gateSecret();
