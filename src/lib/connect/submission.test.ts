@@ -3,13 +3,25 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createRateLimiter, parseConnect } from "./submission";
 
-const valid = { name: " Test Person ", phone: "98765 43210", address: " 1 Example Road, Delhi " };
+const valid = {
+  name: " Test Person ",
+  phone: "98765 43210",
+  city: " Lucknow ",
+  state: "Uttar Pradesh",
+  pincode: " 226001 ",
+};
 
 describe("parseConnect", () => {
   it("trims the text and stores the phone as +91XXXXXXXXXX", () => {
     assert.deepEqual(parseConnect(valid), {
       ok: true,
-      data: { name: "Test Person", phone: "+919876543210", address: "1 Example Road, Delhi" },
+      data: {
+        name: "Test Person",
+        phone: "+919876543210",
+        city: "Lucknow",
+        state: "Uttar Pradesh",
+        pincode: "226001",
+      },
     });
   });
 
@@ -22,19 +34,29 @@ describe("parseConnect", () => {
   });
 
   it("reports each blank field", () => {
-    const result = parseConnect({ name: " ", phone: "", address: "" });
+    const result = parseConnect({ name: " ", phone: "", city: " ", state: "", pincode: "" });
     assert.ok(!result.ok);
-    assert.deepEqual(Object.keys(result.errors).sort(), ["address", "name", "phone"]);
+    assert.deepEqual(Object.keys(result.errors).sort(), ["city", "name", "phone", "pincode", "state"]);
   });
 
   it("rejects bad numbers, overlong text and non-object bodies", () => {
     assert.ok(!parseConnect({ ...valid, phone: "12345" }).ok);
     assert.ok(!parseConnect({ ...valid, phone: "1234567890" }).ok);
     assert.ok(!parseConnect({ ...valid, name: "a".repeat(101) }).ok);
-    assert.ok(!parseConnect({ ...valid, address: "a".repeat(501) }).ok);
-    for (const body of [null, "text", [], { name: 1, phone: 2, address: 3 }]) {
+    assert.ok(!parseConnect({ ...valid, city: "a".repeat(101) }).ok);
+    for (const body of [null, "text", [], { name: 1, phone: 2, city: 3 }]) {
       assert.ok(!parseConnect(body).ok);
     }
+  });
+
+  it("accepts only six-digit PIN codes that do not start with 0", () => {
+    for (const pincode of ["22600", "2260011", "026001", "22600a"]) {
+      assert.ok(!parseConnect({ ...valid, pincode }).ok, pincode);
+    }
+  });
+
+  it("accepts only states from the list", () => {
+    assert.ok(!parseConnect({ ...valid, state: "Atlantis" }).ok);
   });
 });
 

@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
     await db.insert(connectLeads).values(result.data);
   } catch (e) {
     // Never log the error itself: Drizzle's message includes the query
-    // parameters, which here are a person's name, phone and address.
+    // parameters, which here are a person's name, phone and location.
     const cause = e instanceof Error ? (e.cause as { code?: string } | undefined) : undefined;
     console.error(`[connect] saving a submission failed (code: ${cause?.code ?? "unknown"})`);
     return NextResponse.json(

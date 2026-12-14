@@ -297,7 +297,12 @@ export const connectLeads = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     name: text("name").notNull(),
     phone: text("phone").notNull(),
-    address: text("address").notNull(),
+    // Only on entries from before the form asked for city, state and PIN code.
+    address: text("address"),
+    // Nullable for those same entries; /api/connect requires all three.
+    city: text("city"),
+    state: text("state"),
+    pincode: text("pincode"),
   },
   (t) => ({
     createdAtIdx: index("connect_leads_created_at_idx").on(t.createdAt),

@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import { CheckCircle } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
-import Textarea from "@/components/ui/Textarea";
 import { siteConfig } from "@/data/site";
 import { EVENTS, trackEvent } from "@/lib/analytics";
+import { ALL_STATES } from "@/lib/dealers/india-states";
 import {
-  ADDRESS_MAX,
+  CITY_MAX,
+  CONNECT_FIELDS,
   NAME_MAX,
   parseConnect,
   type ConnectData,
@@ -20,7 +21,13 @@ const GENERIC_ERROR = "We couldn't save your details. Please try again.";
 const labelClass = "block text-sm font-medium text-gray-700 mb-1";
 
 export default function ConnectForm() {
-  const [values, setValues] = useState<ConnectData>({ name: "", phone: "", address: "" });
+  const [values, setValues] = useState<ConnectData>({
+    name: "",
+    phone: "",
+    city: "",
+    state: "",
+    pincode: "",
+  });
   const [errors, setErrors] = useState<ConnectErrors>({});
   const [formError, setFormError] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
@@ -43,7 +50,7 @@ export default function ConnectForm() {
     const result = parseConnect(values);
     setErrors(result.ok ? {} : result.errors);
     if (!result.ok) {
-      const first = (["name", "phone", "address"] as const).find((f) => result.errors[f]);
+      const first = CONNECT_FIELDS.find((f) => result.errors[f]);
       document.getElementById(`connect-${first}`)?.focus();
       return;
     }
@@ -85,7 +92,7 @@ export default function ConnectForm() {
     "aria-describedby": errors[name] ? `connect-${name}-error` : undefined,
     // 16px on phones: iOS Safari zooms the page when a smaller field is focused.
     className: "text-base sm:text-sm",
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       const { value } = e.target;
       setValues((prev) => ({ ...prev, [name]: value }));
       setErrors((prev) => ({ ...prev, [name]: undefined }));
@@ -122,9 +129,28 @@ export default function ConnectForm() {
         {fieldError("phone")}
       </div>
       <div>
-        <label htmlFor="connect-address" className={labelClass}>Address *</label>
-        <Textarea {...field("address")} autoComplete="street-address" rows={3} maxLength={ADDRESS_MAX} placeholder="House/shop no., area, city, PIN code" />
-        {fieldError("address")}
+        <label htmlFor="connect-city" className={labelClass}>City *</label>
+        <Input {...field("city")} type="text" autoComplete="address-level2" maxLength={CITY_MAX} placeholder="Your city" />
+        {fieldError("city")}
+      </div>
+      <div>
+        <label htmlFor="connect-state" className={labelClass}>State *</label>
+        <select
+          {...field("state")}
+          autoComplete="address-level1"
+          className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-base text-gray-900 transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 sm:text-sm"
+        >
+          <option value="">Select your state</option>
+          {ALL_STATES.map((state) => (
+            <option key={state} value={state}>{state}</option>
+          ))}
+        </select>
+        {fieldError("state")}
+      </div>
+      <div>
+        <label htmlFor="connect-pincode" className={labelClass}>PIN code *</label>
+        <Input {...field("pincode")} type="text" inputMode="numeric" autoComplete="postal-code" maxLength={6} placeholder="6-digit PIN code" />
+        {fieldError("pincode")}
       </div>
 
       {formError && <p role="alert" className="text-sm text-red-600">{formError}</p>}
