@@ -28,13 +28,15 @@ afterEach(() => {
 });
 
 describe("sendMsg91Otp", () => {
-  it("asks for a six-digit code, with the key in a header and not the URL", async () => {
+  it("sends one six-digit code as both the OTP and the template's var1, keeping the key out of the URL", async () => {
     reply({ type: "success", request_id: "1" });
     assert.equal(await sendMsg91Otp("+919876543210"), true);
     const { url, init } = calls[0];
     assert.equal(url.searchParams.get("mobile"), "919876543210");
     assert.equal(url.searchParams.get("template_id"), "test-template");
-    assert.equal(url.searchParams.get("otp_length"), "6");
+    const otp = url.searchParams.get("otp");
+    assert.match(otp ?? "", /^\d{6}$/);
+    assert.deepEqual(JSON.parse(String(init?.body)), { var1: otp });
     assert.equal(init?.method, "POST");
     assert.equal((init?.headers as Record<string, string>).authkey, "test-key");
     assert.ok(!url.href.includes("test-key"));

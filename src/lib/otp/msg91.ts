@@ -1,12 +1,15 @@
 // Server-only MSG91 SMS OTP client, used by /connect. (The loan calculator has
 // its own provider, two-factor.ts.)
 //
-// MSG91 generates, sends and stores the code and checks it by mobile number, so
-// there is no session to keep here and it works across server instances.
+// MSG91 stores the code and checks it by mobile number, so there is no session
+// to keep here and it works across server instances. We generate the code only
+// because our DLT-approved template holds it in ##var1##: MSG91 fills ##OTP## by
+// itself, but a custom variable only gets what we pass.
 // MSG91 reports failures as HTTP 200 with type "error": always check `type`.
 
+import { randomInt } from "crypto";
+
 const BASE = "https://control.msg91.com/api/v5/otp";
-const OTP_LENGTH = "6";
 const OTP_EXPIRY_MINUTES = "10";
 
 interface Msg91Response {
@@ -18,6 +21,7 @@ async function call(
   path: string,
   params: Record<string, string>,
   method: "GET" | "POST",
+  body?: Record<string, string>,
 ): Promise<Msg91Response | null> {
   const authkey = process.env.MSG91_AUTH_KEY?.trim();
   if (!authkey) return { type: "error", message: "MSG91_AUTH_KEY is not set" };
@@ -25,6 +29,7 @@ async function call(
     const res = await fetch(`${BASE}${path}?${new URLSearchParams(params)}`, {
       method,
       headers: { authkey, "content-type": "application/json" },
+      body: body && JSON.stringify(body),
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     });
@@ -47,16 +52,18 @@ export async function sendMsg91Otp(e164Phone: string): Promise<boolean> {
     logFailure("send", { message: "MSG91_CONSENT_OTP_TEMPLATE_ID is not set" });
     return false;
   }
+  const otp = String(randomInt(100_000, 1_000_000));
   const data = await call(
     "",
     {
       template_id: templateId,
       mobile: e164Phone.replace(/\D/g, ""),
-      otp_length: OTP_LENGTH,
+      otp,
       otp_expiry: OTP_EXPIRY_MINUTES,
       realTimeResponse: "1",
     },
     "POST",
+    { var1: otp },
   );
   if (data?.type === "success") return true;
   logFailure("send", data);
