@@ -1,4 +1,4 @@
--- Submissions from the public /connect page.
+-- Submissions from the public /loanonupi page.
 -- Safe to run again. Run by hand against the database DATABASE_URL points at (shared with
 -- the CRM). Nothing in this repo runs it automatically.
 CREATE TABLE IF NOT EXISTS connect_leads (

@@ -1,4 +1,4 @@
-// Server-only. Lets /connect check an OTP without storing it: the browser holds
+// Server-only. Lets /loanonupi check an OTP without storing it: the browser holds
 // a cookie with an HMAC over the number, the code and the expiry. It reveals
 // nothing without the server's secret, and works across server instances.
 // Guessing is limited by the rate limiter in api/connect/otp/verify.

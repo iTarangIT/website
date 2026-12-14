@@ -5,7 +5,7 @@ import { createMetadata } from "@/lib/metadata";
 export const metadata = createMetadata({
   title: "Connect",
   description: "Share your name, mobile number and location to connect with iTarang.",
-  path: "/connect",
+  path: "/loanonupi",
 });
 
 export default function ConnectPage() {

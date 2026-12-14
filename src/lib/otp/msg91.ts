@@ -1,4 +1,4 @@
-// Server-only MSG91 SMS client, used to deliver the /connect OTP. (The loan
+// Server-only MSG91 SMS client, used to deliver the /loanonupi OTP. (The loan
 // calculator has its own provider, two-factor.ts.)
 //
 // Our DLT-approved template is an ordinary SMS template holding the code in

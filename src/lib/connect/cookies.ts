@@ -1,4 +1,4 @@
-// Server-only. The two httpOnly cookies behind the /connect OTP:
+// Server-only. The two httpOnly cookies behind the /loanonupi OTP:
 // - otp: the signed token for the code just sent (see otp-token.ts)
 // - verified: proof the number passed, required by /api/connect. Signed like the
 //   calculator's cookie; the name and path keep the two separate.

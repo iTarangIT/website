@@ -288,7 +288,7 @@ export const calcLeads = pgTable(
   }),
 );
 
-// Submissions from the public /connect page. Unlike the calc_* tables above this
+// Submissions from the public /loanonupi page. Unlike the calc_* tables above this
 // one belongs to the website; it is created by hand from sql/connect_leads.sql.
 export const connectLeads = pgTable(
   "connect_leads",

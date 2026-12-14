@@ -1,4 +1,4 @@
-// Rules for the /connect form, shared by the browser form and /api/connect so
+// Rules for the /loanonupi form, shared by the browser form and /api/connect so
 // the two cannot disagree about what is valid.
 
 import { ALL_STATES } from "../dealers/india-states";
