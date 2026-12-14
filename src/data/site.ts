@@ -7,7 +7,8 @@ export const siteConfig = {
   storeUrl: "https://firebrick-cassowary-579804.hostingersite.com/",
   // Where /connect sends people after their details are saved. While this is
   // empty they see a thank-you message instead.
-  connectRedirectUrl: "" as string,
+  connectRedirectUrl:
+    "https://consumer-credit.bharatpe.in/creditHome.html?utm_campaign=BPCreditLine&utm_partner=itarang_CL&utm_content=B0-1234&utm_medium=WA_Notification&journey_type=2" as string,
   email: "care@itarang.com",
   supportEmail: "care@itarang.com",
   phone: "+91-8076841497",
