@@ -69,6 +69,7 @@ export const EVENTS = {
   whatsappClick: "whatsapp_click",
   deckRequest: "deck_request",
   contactSubmit: "contact_submit",
+  connectSubmit: "connect_submit",
 } as const;
 
 /** The share destinations we tag, mirrored by TRAFFIC_SOURCES in analytics_readers.py. */

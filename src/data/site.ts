@@ -5,6 +5,9 @@ export const siteConfig = {
     "We finance, track, maintain, and recycle EV batteries across India. Drivers get affordable EMIs. Lenders get visibility. Nothing falls through the cracks.",
   url: "https://www.itarang.com",
   storeUrl: "https://firebrick-cassowary-579804.hostingersite.com/",
+  // Where /connect sends people after their details are saved. While this is
+  // empty they see a thank-you message instead.
+  connectRedirectUrl: "" as string,
   email: "care@itarang.com",
   supportEmail: "care@itarang.com",
   phone: "+91-8076841497",

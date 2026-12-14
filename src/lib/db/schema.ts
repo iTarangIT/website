@@ -287,3 +287,19 @@ export const calcLeads = pgTable(
     dealerIdx: index("calc_leads_dealer_idx").on(t.dealerId),
   }),
 );
+
+// Submissions from the public /connect page. Unlike the calc_* tables above this
+// one belongs to the website; it is created by hand from sql/connect_leads.sql.
+export const connectLeads = pgTable(
+  "connect_leads",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    name: text("name").notNull(),
+    phone: text("phone").notNull(),
+    address: text("address").notNull(),
+  },
+  (t) => ({
+    createdAtIdx: index("connect_leads_created_at_idx").on(t.createdAt),
+  }),
+);
