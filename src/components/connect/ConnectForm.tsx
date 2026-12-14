@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { CheckCircle } from "lucide-react";
 import Button from "@/components/ui/Button";
+import OtpInput from "@/components/shared/OtpInput";
 import Input from "@/components/ui/Input";
 import { siteConfig } from "@/data/site";
 import { EVENTS, trackEvent } from "@/lib/analytics";
 import { ALL_STATES } from "@/lib/dealers/india-states";
+import { maskPhone } from "@/lib/otp";
 import {
   CITY_MAX,
   CONNECT_FIELDS,
@@ -17,8 +19,31 @@ import {
   type ConnectField,
 } from "@/lib/connect/submission";
 
-const GENERIC_ERROR = "We couldn't save your details. Please try again.";
+const SAVE_ERROR = "We couldn't save your details. Please try again.";
+const RESEND_SECONDS = 30;
 const labelClass = "block text-sm font-medium text-gray-700 mb-1";
+
+interface Reply {
+  success: boolean;
+  error?: string;
+  code?: string;
+  errors?: ConnectErrors;
+}
+
+async function post(path: string, body: object, fallbackError: string): Promise<Reply> {
+  try {
+    const res = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const reply = (await res.json()) as Reply | null;
+    if (res.ok && reply?.success) return reply;
+    return { ...reply, success: false, error: reply?.errors ? undefined : (reply?.error ?? fallbackError) };
+  } catch {
+    return { success: false, error: fallbackError };
+  }
+}
 
 export default function ConnectForm() {
   const [values, setValues] = useState<ConnectData>({
@@ -30,57 +55,104 @@ export default function ConnectForm() {
   });
   const [errors, setErrors] = useState<ConnectErrors>({});
   const [formError, setFormError] = useState("");
-  const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
+  const [step, setStep] = useState<"details" | "otp" | "done">("details");
+  const [busy, setBusy] = useState(false);
+  // The checked details the OTP was sent for; exactly these are saved.
+  const [pending, setPending] = useState<ConnectData | null>(null);
+  const [otp, setOtp] = useState("");
+  // The number is verified but saving failed: retry the save, not the OTP.
+  const [verified, setVerified] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
 
   // Pressing Back from the destination can restore this page exactly as it was
-  // left, with the button still disabled. Make it usable again.
+  // left, with everything still disabled. Make it usable again.
   useEffect(() => {
     const onPageShow = (e: PageTransitionEvent) => {
-      if (e.persisted) setStatus("idle");
+      if (!e.persisted) return;
+      setStep("details");
+      setBusy(false);
     };
     window.addEventListener("pageshow", onPageShow);
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (status === "sending") return;
-    setFormError("");
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
 
+  const requestOtp = async (data: ConnectData) => {
+    setBusy(true);
+    setFormError("");
+    setOtp("");
+    const reply = await post("/api/connect/otp/send", data, "We couldn't send the OTP. Please try again.");
+    setBusy(false);
+    if (!reply.success) {
+      setErrors(reply.errors ?? {});
+      setFormError(reply.error ?? "");
+      return;
+    }
+    setPending(data);
+    setVerified(false);
+    setResendIn(RESEND_SECONDS);
+    setStep("otp");
+  };
+
+  const handleDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
     const result = parseConnect(values);
     setErrors(result.ok ? {} : result.errors);
     if (!result.ok) {
+      setFormError("");
       const first = CONNECT_FIELDS.find((f) => result.errors[f]);
       document.getElementById(`connect-${first}`)?.focus();
       return;
     }
+    await requestOtp(result.data);
+  };
 
-    setStatus("sending");
-    try {
-      const res = await fetch("/api/connect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(result.data),
-      });
-      const body = await res.json().catch(() => null);
-      if (!res.ok || !body?.success) {
-        setErrors(body?.errors ?? {});
-        setFormError(body?.error ?? GENERIC_ERROR);
-        setStatus("idle");
-        return;
+  const save = async (data: ConnectData) => {
+    const reply = await post("/api/connect", data, SAVE_ERROR);
+    if (!reply.success) {
+      setFormError(reply.error ?? SAVE_ERROR);
+      if (reply.code === "verification_required") {
+        setVerified(false);
+        setOtp("");
       }
-    } catch {
-      setFormError(GENERIC_ERROR);
-      setStatus("idle");
+      setBusy(false);
       return;
     }
-
     trackEvent(EVENTS.connectSubmit);
     if (siteConfig.connectRedirectUrl) {
+      // Stays busy: the page is about to be replaced.
       window.location.assign(siteConfig.connectRedirectUrl);
     } else {
-      setStatus("done");
+      setStep("done");
     }
+  };
+
+  const submitOtp = async (code: string) => {
+    if (busy || !pending) return;
+    if (!verified && code.length !== 6) return;
+    setBusy(true);
+    setFormError("");
+    if (!verified) {
+      const reply = await post(
+        "/api/connect/otp/verify",
+        { phone: pending.phone, otp: code },
+        "We couldn't verify the OTP. Please try again.",
+      );
+      if (!reply.success) {
+        setFormError(reply.error ?? "");
+        setOtp("");
+        setBusy(false);
+        return;
+      }
+      setVerified(true);
+    }
+    await save(pending);
   };
 
   const field = (name: ConnectField) => ({
@@ -106,7 +178,7 @@ export default function ConnectForm() {
       </p>
     );
 
-  if (status === "done") {
+  if (step === "done") {
     return (
       <div role="status" className="py-6 text-center">
         <CheckCircle className="mx-auto mb-4 h-12 w-12 text-accent-green" />
@@ -116,8 +188,64 @@ export default function ConnectForm() {
     );
   }
 
+  if (step === "otp" && pending) {
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submitOtp(otp);
+        }}
+        className="text-center font-sans"
+      >
+        <h2 className="text-xl font-semibold text-gray-900">Verify your number</h2>
+        <p className="mb-6 mt-1 text-sm text-gray-600">
+          Enter the 6-digit OTP sent by SMS to{" "}
+          <span className="whitespace-nowrap font-medium text-gray-900">{maskPhone(pending.phone)}</span>
+        </p>
+
+        <OtpInput
+          value={otp}
+          onChange={(code) => {
+            setOtp(code);
+            if (code.length === 6) void submitOtp(code);
+          }}
+          disabled={busy || verified}
+          error={Boolean(formError) && !verified}
+        />
+
+        {formError && <p role="alert" className="mt-3 text-sm text-red-600">{formError}</p>}
+
+        <Button type="submit" className="mt-6 w-full" disabled={busy || (!verified && otp.length !== 6)}>
+          {busy ? "Please wait…" : verified ? "Try again" : "Verify & continue"}
+        </Button>
+
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <button
+            type="button"
+            onClick={() => void requestOtp(pending)}
+            disabled={busy || verified || resendIn > 0}
+            className="py-2 font-medium text-brand-600 hover:text-brand-700 disabled:cursor-not-allowed disabled:text-gray-400"
+          >
+            {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend OTP"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFormError("");
+              setStep("details");
+            }}
+            disabled={busy}
+            className="py-2 text-gray-600 underline hover:text-gray-800 disabled:cursor-not-allowed"
+          >
+            Change details
+          </button>
+        </div>
+      </form>
+    );
+  }
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5 font-sans">
+    <form onSubmit={handleDetails} noValidate className="space-y-5 font-sans">
       <div>
         <label htmlFor="connect-name" className={labelClass}>Name *</label>
         <Input {...field("name")} type="text" autoComplete="name" maxLength={NAME_MAX} placeholder="Your full name" />
@@ -155,8 +283,8 @@ export default function ConnectForm() {
 
       {formError && <p role="alert" className="text-sm text-red-600">{formError}</p>}
 
-      <Button type="submit" className="w-full" disabled={status === "sending"}>
-        {status === "sending" ? "Please wait…" : "Submit"}
+      <Button type="submit" className="w-full" disabled={busy}>
+        {busy ? "Please wait…" : "Get OTP"}
       </Button>
       <p className="text-xs leading-relaxed text-gray-500">
         By submitting, you agree that iTarang may store these details and contact you about your enquiry.

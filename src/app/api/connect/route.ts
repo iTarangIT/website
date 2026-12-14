@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getClientIp } from "@/lib/calc-gate";
+import { getClientIp, verifyVerifiedCookie } from "@/lib/calc-gate";
 import { createRateLimiter, parseConnect } from "@/lib/connect/submission";
+import { CONNECT_VERIFIED_COOKIE, clearConnectVerified } from "@/lib/connect/verified-cookie";
 import { db } from "@/lib/db";
 import { connectLeads } from "@/lib/db/schema";
 
@@ -15,6 +16,19 @@ export async function POST(req: NextRequest) {
   const result = parseConnect(await req.json().catch(() => null));
   if (!result.ok) {
     return NextResponse.json({ success: false, errors: result.errors }, { status: 400 });
+  }
+
+  // The number must have passed the OTP: see otp/verify/route.ts.
+  const cookie = req.cookies.get(CONNECT_VERIFIED_COOKIE)?.value;
+  if (!verifyVerifiedCookie(cookie, result.data.phone)) {
+    return NextResponse.json(
+      {
+        success: false,
+        code: "verification_required",
+        error: "Please verify your mobile number with an OTP.",
+      },
+      { status: 403 },
+    );
   }
 
   if (!allowIp(getClientIp(req)) || !allowPhone(result.data.phone)) {
@@ -37,5 +51,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return NextResponse.json({ success: true });
+  // One verification, one entry. Kept on a failed save so a retry needs no new OTP.
+  const res = NextResponse.json({ success: true });
+  clearConnectVerified(res);
+  return res;
 }
