@@ -1,4 +1,4 @@
-/** Unit tests for the /connect form rules. Run with: npm run test:unit */
+/** Unit tests for the /loanonupi form rules. Run with: npm run test:unit */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createRateLimiter, parseConnect } from "./submission";
